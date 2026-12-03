@@ -1,0 +1,23 @@
+{
+  "fps": 30,
+  "headline": "<b>काल</b> किन अदृश्य हुन्छ? 💀",
+  "caption": {
+    "style": "classic",
+    "y": 1280,
+    "size": 0.96,
+    "highlight": "#FFC93C"
+  },
+  "voice": "voice.wav",
+  "music": "auto",
+  "musicMood": "dark",
+  "bpm": 96,
+  "musicVolume": 0.12,
+  "sfx": true,
+  "sfxVolume": 0.45,
+  "fonts": {
+    "display": "/Users/kapilpandey/Downloads/AI VIDEO SKILL/kaal-story-proj/fonts/Baloo2-800.ttf",
+    "body": "/Users/kapilpandey/Downloads/AI VIDEO SKILL/kaal-story-proj/fonts/Mukta-700.ttf",
+    "caption": "/Users/kapilpandey/Downloads/AI VIDEO SKILL/kaal-story-proj/fonts/Baloo2-800.ttf",
+    "latin": "/Users/kapilpandey/Downloads/AI VIDEO SKILL/kaal-story-proj/fonts/Montserrat-900.ttf"
+  }
+}

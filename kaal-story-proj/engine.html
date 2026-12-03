@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- Stick Cartoon Studio engine. Do not edit per video: write scenes.js + config.json (+ add characters/backgrounds in their files). -->
+<style>
+@font-face{font-family:M;src:url("fonts/Montserrat-VF.ttf");font-weight:100 900}
+:root{--hl:#FFC93C;--cs:1}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#sv{position:absolute;left:0;top:0}
+text{font-family:var(--sfont,M),M,'Noto Color Emoji','Apple Color Emoji',sans-serif}
+#cap{position:absolute;left:36px;right:36px;top:var(--cy,1262px);display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:6px 28px;font-family:var(--sfont,M),M,'Noto Color Emoji',sans-serif;font-weight:900;font-size:calc(70px*var(--cs));line-height:1.35;text-align:center;transform-origin:50% 30%}
+.ln{display:contents}
+.w{color:#fff;-webkit-text-stroke:14px #1B262E;paint-order:stroke fill;display:inline-block;white-space:nowrap}
+.w.on{color:var(--hl)}
+.cap-hormozi .w{text-transform:uppercase;font-size:calc(80px*var(--cs));-webkit-text-stroke:16px #000}
+.cap-hormozi .w.on{color:#2EE59D}
+.cap-beast .w{text-transform:uppercase;font-size:calc(84px*var(--cs));-webkit-text-stroke:16px #000}.cap-beast .w.fut{display:none}.cap-beast #cap{gap:0 46px}
+.cap-karaoke .w{color:rgba(255,255,255,.55)}.cap-karaoke .w.on,.cap-karaoke .w.done{color:var(--hl)}
+.cap-boxed #cap{display:block}.cap-boxed .ln{display:inline;background:#fff;padding:4px 24px;border-radius:20px;-webkit-box-decoration-break:clone;box-decoration-break:clone;font-size:calc(62px*var(--cs));line-height:1.75}
+.cap-boxed .w{display:inline;color:#111;-webkit-text-stroke:0;font-size:inherit}.cap-boxed .w.on{color:#E8364F}
+.cap-pill .w.on{background:#E8364F;color:#fff;-webkit-text-stroke:0;border-radius:20px;padding:0 20px}
+.cap-oneword .w:not(.on){display:none}.cap-oneword .w{font-size:calc(120px*var(--cs));-webkit-text-stroke:18px #000;text-transform:uppercase}
+.cap-minimal #cap{left:80px;right:80px;padding:20px 34px;background:rgba(0,0,0,.6);border-radius:30px;gap:0 16px}.cap-minimal .w{font-size:calc(54px*var(--cs));-webkit-text-stroke:0;font-weight:700;color:rgba(255,255,255,.8)}.cap-minimal .w.on{color:#fff;text-decoration:underline 6px var(--hl);text-underline-offset:10px}
+.cap-comic #cap{left:70px;right:70px;padding:26px 36px;background:#fff;border:8px solid #000;border-radius:60px;box-shadow:10px 12px 0 #000;gap:0 22px}.cap-comic .w{color:#111;-webkit-text-stroke:0;font-size:calc(62px*var(--cs));text-transform:uppercase}.cap-comic .w.on{color:#E8364F}
+.cap-neon .w{color:#fff;-webkit-text-stroke:0;text-shadow:0 0 10px #4DE3FF,0 0 30px #4DE3FF,0 0 60px #B04DFF}.cap-neon .w.on{color:#FFF27A;text-shadow:0 0 10px #FFF27A,0 0 34px #FFC93C}
+#top{position:absolute;top:236px;left:50%;transform:translateX(-50%);background:#1B262E;color:#fff;font-family:var(--sfont,M),M,'Noto Color Emoji',sans-serif;font-weight:800;font-size:40px;padding:14px 34px;border-radius:40px;white-space:nowrap;border:4px solid var(--hl)}
+#top b{color:var(--hl)}
+</style></head><body>
+<svg id="sv" width="1080" height="1920" viewBox="0 0 1080 1920"><g id="cam"></g></svg>
+<div id="top">Your <b>headline</b> here</div>
+<div id="cap"></div>
+<script>
+
+// ===================================================================== helpers
+const NS='http://www.w3.org/2000/svg';
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), lerp=(a,b,x)=>a+(b-a)*x;
+const eoc=x=>1-Math.pow(1-clamp(x),3), eio=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const eob=x=>{x=clamp(x);const c1=2.0,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const rnd=i=>{const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+const R=Math.PI/180;
+function G(parent,html='',attrs={}){const g=document.createElementNS(NS,'g');g.innerHTML=html;for(const k in attrs)g.setAttribute(k,attrs[k]);parent.appendChild(g);return g}
+const INK='#1B262E', WHITE='#F7F5EF', GOLD='#F2C14E', GOLDD='#C98E1C', SILV='#CDD5DA', SILVD='#8B98A1', RED='#D9473F', GREEN='#3E9E5B';
+let T,CFG,DUR;const ITEMS=[],CUES=[],SHAKES=[],SCENES=[];
+function cue(t,name,vol=0.8){if(name)CUES.push({t:+t.toFixed(3),name,vol})}
+window.getCues=()=>{const o=[];CUES.sort((a,b)=>a.t-b.t).forEach(c=>{const l=o.filter(x=>x.name===c.name).pop();if(!l||c.t-l.t>0.12)o.push(c)});return o};
+const P=i=>T.phrases[i].s, PE=i=>T.phrases[i].e;
+function W(i,k){const ws=T.words.filter(w=>w.ph===i);return ws[Math.min(k,ws.length-1)].s}   // k-th word of phrase i
+function WF(i,txt){const w=T.words.find(w=>w.ph===i&&w.w.toLowerCase().includes(txt.toLowerCase()));if(!w)throw new Error('WF '+i+' '+txt);return w.s}
+function keyAt(v,t){if(!Array.isArray(v))return v;let c=v[0][1];for(const [k,val] of v)if(t>=k)c=val;return c}
+function numAt(keys,t,ease=eio){if(!Array.isArray(keys))return keys;if(t<=keys[0][0])return keys[0][1];for(let i=0;i<keys.length-1;i++){const a=keys[i],b=keys[i+1];if(t<=b[0]){const f=ease((t-a[0])/((b[0]-a[0])||1));return Array.isArray(a[1])?a[1].map((v,j)=>lerp(v,b[1][j],f)):lerp(a[1],b[1],f)}}return keys[keys.length-1][1]}
+
+// ===================================================================== items (props, labels, bubbles)
+const ENTER_SFX={pop:'pop',drop:'whoosh',slide:'swoosh',slam:'boom',fade:null,grow:'pop',none:null,draw:'click'};
+function it(parent,o){o.g=G(parent,o.html);o.sc=o.sc||1;o.enter=o.enter||'pop';ITEMS.push(o);if(o.sfx!==null)cue(o.s,o.sfx||ENTER_SFX[o.enter],o.vol||0.7);return o}
+function updItem(o,t){
+  if(t<o.s||t>=o.e){o.g.setAttribute('display','none');return}o.g.removeAttribute('display');
+  const p=(t-o.s)/0.35,q=clamp((o.e-t)/0.18);let sc=1,dx=0,dy=0,rot=o.rot||0,op=1;const lt=t-o.s;
+  switch(o.enter){case 'pop':sc=eob(p);break;case 'grow':sc=eob(p);break;case 'drop':dy=-(1-eob(p))*600;break;case 'slide':dx=(1-eoc(p))*(o.from||900);break;
+    case 'slam':sc=lerp(2.6,1,eoc(p*1.3));op=clamp(p*3);break;case 'fade':op=clamp(p*1.5);break}
+  switch(o.loop){case 'float':dy+=Math.sin(lt*2.6)*10;break;case 'pulse':sc*=1+0.05*Math.sin(lt*9);break;case 'shake':dx+=Math.sin(lt*45)*6;rot+=Math.sin(lt*33)*2;break;
+    case 'wobble':rot+=Math.sin(lt*4)*5;break;case 'bob':dy-=Math.abs(Math.sin(lt*5))*16;break;case 'spin':rot+=lt*40;break}
+  if(o.fn){const r=o.fn(t,lt)||{};dx+=r.dx||0;dy+=r.dy||0;rot+=r.rot||0;sc*=r.sc??1;if(r.op!==undefined)op*=r.op}
+  sc*=lerp(.7,1,q)*o.sc;op*=q;
+  o.g.setAttribute('transform',`translate(${o.x+dx} ${o.y+dy}) rotate(${rot}) scale(${sc})`);o.g.setAttribute('opacity',op);
+}
+// little reusable drawings (centered on 0,0)
+const vlen=s=>s.replace(/[\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962-\u0963\u200D]/g,'').length;
+const S={
+ bar:(w=150,c=GOLD,d=GOLDD)=>`<path d="M${-w/2} 30 L${-w/2+24} -30 L${w/2-24} -30 L${w/2} 30 Z" fill="${c}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M${-w/2+30} -18 L${w/2-40} -18" stroke="#fff" stroke-width="6" opacity=".55" stroke-linecap="round"/><path d="M${-w/2} 30 L${w/2} 30" stroke="${d}" stroke-width="10"/>`,
+ coin:(r=60,c=SILV,d=SILVD,txt='')=>`<circle r="${r}" fill="${c}" stroke="${INK}" stroke-width="6"/><circle r="${r*.72}" fill="none" stroke="${d}" stroke-width="5"/>${txt?`<text y="${r*.28}" font-size="${r*.8}" font-weight="900" text-anchor="middle" fill="${d}">${txt}</text>`:''}`,
+ label:(txt,bg=INK,fg='#fff',fs=58,pad=26)=>{const w=vlen(txt)*fs*0.64+pad*2;return `<rect x="${-w/2}" y="${-fs*0.88}" width="${w}" height="${fs*1.7}" rx="${fs*0.4}" fill="${bg}" stroke="${INK}" stroke-width="6"/><text y="${fs*0.32}" font-size="${fs}" font-weight="900" fill="${fg}" text-anchor="middle">${txt}</text>`},
+ bubble:(txt,fs=56,w=null,tail='left')=>{const ww=w||vlen(txt)*fs*0.62+80;const tx=tail==='left'?-ww/2+70:ww/2-70;return `<path d="M${tx-22} ${fs*0.9} L${tx+(tail==='left'?-40:40)} ${fs*0.9+60} L${tx+26} ${fs*0.9}" fill="#fff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><rect x="${-ww/2}" y="${-fs*0.95}" width="${ww}" height="${fs*1.9}" rx="${fs*0.9}" fill="#fff" stroke="${INK}" stroke-width="6"/><path d="M${tx-18} ${fs*0.9-4} L${tx+22} ${fs*0.9-4}" stroke="#fff" stroke-width="10"/><text y="${fs*0.33}" font-size="${fs}" font-weight="900" fill="${INK}" text-anchor="middle">${txt}</text>`},
+ stamp:(txt,c=RED,fs=84)=>{const w=vlen(txt)*fs*0.68+70;return `<g transform="rotate(-8)"><rect x="${-w/2}" y="${-fs*0.9}" width="${w}" height="${fs*1.8}" rx="14" fill="rgba(255,255,255,.88)" stroke="${c}" stroke-width="12"/><text y="${fs*0.34}" font-size="${fs}" font-weight="900" fill="${c}" text-anchor="middle" letter-spacing="2">${txt}</text></g>`},
+ sweat:()=>`<path d="M0 -26 C 14 -4, 16 12, 0 16 C -16 12, -14 -4, 0 -26 Z" fill="#8FD3F4" stroke="${INK}" stroke-width="4"/>`,
+ spark:(c='#FFE7A0')=>`<path d="M0 -34 L8 -8 L34 0 L8 8 L0 34 L-8 8 L-34 0 L-8 -8 Z" fill="${c}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`,
+ arrowUp:(c=GREEN,s=1)=>`<g transform="scale(${s})"><path d="M0 -90 L70 -10 L28 -10 L28 80 L-28 80 L-28 -10 L-70 -10 Z" fill="${c}" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/></g>`,
+ arrowDown:(c=RED,s=1)=>`<g transform="scale(${s}) rotate(180)"><path d="M0 -90 L70 -10 L28 -10 L28 80 L-28 80 L-28 -10 L-70 -10 Z" fill="${c}" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/></g>`,
+ phone:(screen='#BFE3E0',inner='')=>`<rect x="-34" y="-60" width="68" height="120" rx="12" fill="${INK}"/><rect x="-27" y="-50" width="54" height="96" rx="6" fill="${screen}"/>${inner}`,
+};
+
+
+</script>
+<script src="characters.js"></script>
+<script src="backgrounds.js"></script>
+<script>
+// ===================================================================== SCENES
+function scene(id,first,build){SCENES.push({id,first,build})}
+function buildAll(){
+  const cam=document.getElementById('cam');
+  const ids=[...new Set(T.phrases.map(p=>p.scene))];
+  const starts=ids.map((id,i)=>i===0?0:T.phrases.find(p=>p.scene===id).s-0.22);
+  SCENES.forEach(sc=>{const i=ids.indexOf(sc.id);sc.s=starts[i];sc.e=i+1<ids.length?starts[i+1]:DUR+1;sc.g=G(cam);sc.build(sc.g,sc);if(i>0)cue(sc.s,'whoosh',0.5)});
+}
+
+// ===================================================================== CAPTIONS
+const CAPS={classic:{max:4,chars:22},hormozi:{max:3,chars:18},beast:{max:3,chars:18,prog:true},karaoke:{max:5,chars:28},boxed:{max:6,chars:30},
+ pill:{max:4,chars:22},oneword:{max:4,chars:30,one:true},minimal:{max:7,chars:40},comic:{max:5,chars:28},neon:{max:4,chars:24},none:{max:1,chars:1}};
+let chunks=[],CAPSTYLE='classic';
+function buildChunks(){const cs=CAPS[CAPSTYLE]||CAPS.classic;let cur=[];const fl=()=>{if(cur.length)chunks.push(cur);cur=[]};
+  T.words.forEach(w=>{const len=cur.reduce((a,b)=>a+b.w.length+1,0)+w.w.length;if(cur.length&&(cur.length>=cs.max||len>cs.chars||w.ph!==cur[cur.length-1].ph))fl();cur.push(w)});fl();
+  chunks.forEach((c,i)=>{c.s=c[0].s;c.e=c[c.length-1].e;c.i=i})}
+const cap=document.getElementById('cap');let curC=-2;const BEAST=['#FFC93C','#2EE59D','#FF5D5D','#4DA8FF','#FF9F1C'];
+function renderCap(t){if(CAPSTYLE==='none'){cap.style.display='none';return}
+  let idx=-1;for(let i=0;i<chunks.length;i++){const n=chunks[i+1];if(t>=chunks[i].s-0.04&&t<(n?Math.min(n.s-0.04,chunks[i].e+0.5):chunks[i].e+0.6)){idx=i;break}}
+  if(idx!==curC){curC=idx;cap.innerHTML=idx<0?'':'<span class="ln">'+chunks[idx].map(w=>`<span class="w">${w.w}</span>`).join(CAPSTYLE==='boxed'?' ':'')+'</span>'}
+  if(idx<0){cap.style.opacity=0;return}cap.style.opacity=1;const c=chunks[idx];const p=clamp((t-c.s+0.04)/0.15);cap.style.transform=`scale(${0.88+0.12*eob(p)})`;
+  [...cap.querySelectorAll('.w')].forEach((sp,i)=>{const w=c[i];const on=t>=w.s&&t<(c[i+1]?c[i+1].s:w.e+0.3),fut=t<w.s;
+    sp.className='w'+(on?' on':'')+(fut?' fut':'')+(t>=w.s&&!on?' done':'');let tr='';
+    if(CAPSTYLE==='beast'){sp.style.color=BEAST[(c.i+i)%5];if(!fut)tr=`translateY(${(1-eob((t-w.s)/0.22))*50}px)`+(on?' scale(1.1) rotate(-3deg)':'')}
+    else if(on&&CAPSTYLE!=='minimal'&&CAPSTYLE!=='karaoke'&&CAPSTYLE!=='boxed')tr=CAPSTYLE==='oneword'?`scale(${lerp(1.6,1,eoc((t-w.s)/0.2))})`:'scale(1.08) rotate(-1.5deg)';
+    sp.style.transform=tr})}
+// ===================================================================== RENDER
+window.init=(data,cfg)=>{T=data;CFG=cfg;DUR=cfg.duration||data.duration;
+  const c=cfg.caption||{};CAPSTYLE=c.style||'classic';document.body.className='cap-'+CAPSTYLE;if(c.y)document.body.style.setProperty('--cy',c.y+'px');if(c.size)document.body.style.setProperty('--cs',c.size);
+  if(c.highlight)document.body.style.setProperty('--hl',c.highlight);
+  if(cfg.fonts&&(cfg.fonts.caption||cfg.fonts.display))document.body.style.setProperty('--sfont','"F-'+(cfg.fonts.caption?'caption':'display')+'"');
+  const top=document.getElementById('top');if(cfg.headline===false||cfg.headline==='')top.style.display='none';else if(cfg.headline)top.innerHTML=cfg.headline;
+  buildAll();buildChunks()};
+window.render=t=>{
+  SCENES.forEach(sc=>{const on=t>=sc.s&&t<sc.e;sc.g.setAttribute('display',on?'inline':'none')});
+  const sc=SCENES.find(s=>t>=s.s&&t<s.e)||SCENES[SCENES.length-1];
+  ITEMS.forEach(o=>{if(o.custom){if(t>=o.s&&t<o.e)o.custom(t)}else updItem(o,t)});
+  FIGS.forEach(o=>updFig(o,t));
+  // camera: slow push-in per scene + punch on cut + shakes
+  const lt=t-sc.s;let z=(sc.zoom||1)*(1+Math.min(lt,8)*0.006+Math.exp(-lt*7)*0.06),sx=0,sy=0;const fy=sc.fy||800;
+  SHAKES.forEach(([s,d,a])=>{const q=t-s;if(q>=0&&q<d){const k=a*(1-q/d);sx+=Math.sin(q*70)*k;sy+=Math.cos(q*55)*k}});
+  document.getElementById('cam').setAttribute('transform',`translate(${540+sx} ${fy+sy}) scale(${z}) translate(-540 ${-fy})`);
+  renderCap(t);
+};
+
+
+</script>
+<script src="scenes.js"></script>
+</body></html>
